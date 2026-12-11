@@ -338,11 +338,12 @@ const estado = {
   busqueda:'', filtros:{instalador:'',provincia:'',modelo:'',desde:'',hasta:''},
   pendientes:0, sincronizando:false, ultimaSync:null,
   confirmarBorrado:false, visitaEdit:null, editVals:null, editCambiados:[],
-  cache:{}
+  cache:{}, fotos:{}
 };
 
 async function cargarCache(){
   for(const t of TABLAS) estado.cache[t.n] = await leerTodo(t.n);
+  estado.fotos = (await meta('fotos')) || {};
 }
 
 /* =================== Utilidades =================== */
@@ -461,7 +462,13 @@ function pintarFotos(){
     }).catch(()=>{});
   });
 }
-const fotosDe = inst => { try { return JSON.parse(inst.codigo_maquina_fotos || '[]'); } catch(e){ return []; } };
+// Las fotos son de este movil: su lista vive en IndexedDB, no en la nube,
+// porque el blob no existe en los demas telefonos.
+const fotosDe = inst => (estado.fotos && estado.fotos[inst.id]) || [];
+async function guardarListaFotos(instId, ids){
+  estado.fotos[instId] = ids;
+  await meta('fotos', estado.fotos);
+}
 
 /* =================== Vistas =================== */
 
@@ -476,7 +483,7 @@ function vLogin(err){
     + '<label class="campo"><span>Contraseña</span><input type="password" id="l-pass" autocomplete="current-password"></label>'
     + '</div>'
     + '<button class="btn primario" data-act="entrar">Entrar</button>'
-    + '<p class="nota" style="text-align:center">Las cuentas las crea el administrador. Si no tienes uña, pídesela.</p>'
+    + '<p class="nota" style="text-align:center">Las cuentas las crea el administrador. Si no tienes una, pídesela.</p>'
     + '</div>';
 }
 
@@ -647,6 +654,7 @@ function vDetalle(){
         + '<img data-foto="'+id+'" alt=""><span class="slide-tag">Instalación '+(n+1)+'</span></button>').join('')
     + '<button class="slide anadir" data-act="add-foto">+<span>Añadir foto</span></button>'
     + '</div>'
+    + (fotos.length ? '<p class="nota">Las fotos se guardan solo en este móvil; no las ven los demás técnicos.</p>' : '')
     + '<div class="barras">'+r.vals.map(barraFiltro).join('')+'</div>'
     + '<div class="veredicto '+r.nivel+'"><strong>'+r.titulo+'</strong><p>'+r.texto+'</p></div></div>';
 
@@ -943,13 +951,11 @@ document.addEventListener('click', async e => {
   else if(a === 'borrar-foto'){
     const id = estado.vista.foto;
     const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
-    const lista = fotosDe(i).filter(x => x !== id);
-    await encolar('instalaciones','update',
-      Object.assign({}, i, {codigo_maquina_fotos: JSON.stringify(lista), updated_at: ahora()}));
+    await guardarListaFotos(i.id, fotosDe(i).filter(x => x !== id));
     if(_urls[id]){ URL.revokeObjectURL(_urls[id]); delete _urls[id]; }
     fotoBorrar(id);
     delete estado.vista.foto;
-    await cargarCache(); render(); aviso('Foto eliminada');
+    render(); aviso('Foto eliminada');
   }
 });
 
@@ -975,9 +981,8 @@ $('camara').addEventListener('change', async e => {
       await fotoGuardar(id, await comprimir(f));
       ids.push(id);
     }
-    await encolar('instalaciones','update', Object.assign({}, i,
-      { codigo_maquina_fotos: JSON.stringify(fotosDe(i).concat(ids)), updated_at: ahora() }));
-    await cargarCache(); render();
+    await guardarListaFotos(i.id, fotosDe(i).concat(ids));
+    render();
     aviso(ids.length === 1 ? 'Foto añadida' : ids.length+' fotos añadidas');
   } catch(err){ aviso('No se ha podido guardar alguna foto.'); }
 });
