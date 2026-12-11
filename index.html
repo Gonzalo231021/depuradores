@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Depuradores">
+<meta name="theme-color" content="#07090B">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Depuradores</title>
+<link rel="apple-touch-icon" href="icono.svg">
+<style>
+:root{
+  --bg:#07090B; --panel:#0E141A; --panel2:#141C24; --line:#212C35;
+  --txt:#E8EFF4; --dim:#8496A2; --cy:#3BC9E8;
+  --ok:#41D07F; --warn:#F2B33D; --bad:#F0524B;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt); min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  font-feature-settings:"tnum"; -webkit-font-smoothing:antialiased;
+  padding-top:env(safe-area-inset-top);
+}
+.pantalla{max-width:460px;margin:0 auto;padding:14px 16px 90px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:23px;font-weight:650;letter-spacing:-.02em;margin:0}
+h2{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
+h3{font-size:15px;font-weight:600;margin:0}
+p{margin:0}
+.sub{font-size:13px;color:var(--dim);line-height:1.45}
+.cabecera{display:flex;align-items:center;gap:11px;padding:4px 0 2px}
+.cab-txt{flex:1;min-width:0}
+.cab-txt h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-icono{position:relative;background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+  border-radius:11px;min-width:44px;height:38px;padding:0 12px;font-size:15px;font-weight:550;flex:none}
+.btn-icono.acc{color:var(--cy);border-color:#1D3D48;background:#0D1D24}
+.punto-menu{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--cy)}
+.buscar{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;color:var(--txt);font-size:16px}
+.lista{display:flex;flex-direction:column;gap:10px}
+.tarjeta{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:14px;color:var(--txt)}
+.tarjeta-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.tarjeta-bot{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.etiqueta{font-size:12px;color:var(--dim);background:var(--panel2);border-radius:7px;padding:4px 8px}
+.puntos{margin-left:auto;display:flex;gap:5px}
+.puntos i{width:8px;height:8px;border-radius:50%;display:block}
+.pastilla{font-size:12px;font-weight:600;padding:5px 9px;border-radius:8px;white-space:nowrap}
+.pastilla.neutra{background:var(--panel2);color:var(--dim)}
+.pastilla.warn{background:#2A2109;color:var(--warn)}
+.pastilla.bad{background:#2C1210;color:var(--bad)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;
+  display:flex;flex-direction:column;gap:13px}
+.panel-cab{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.barras{display:flex;justify-content:space-between;gap:8px}
+.barra{flex:1;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:7px;color:inherit}
+.barra-pct{font-size:13px;font-weight:650}
+.barra-cuerpo{display:flex;flex-direction:column-reverse;gap:4px;width:100%;padding:7px 6px;
+  background:#0A1015;border:1px solid var(--line);border-radius:10px}
+.seg{height:9px;border-radius:2px;display:block}
+.barra-abbr{font-size:12px;color:var(--dim);font-weight:550}
+.veredicto{border-radius:12px;padding:13px 14px;border-left:3px solid}
+.veredicto strong{display:block;font-size:15px;margin-bottom:3px}
+.veredicto p{font-size:13px;line-height:1.45;color:var(--dim)}
+.veredicto.ok{background:#0C1D14;border-color:var(--ok)}
+.veredicto.warn{background:#1E1809;border-color:var(--warn)}
+.veredicto.bad{background:#210E0D;border-color:var(--bad)}
+.linea-dato{display:flex;justify-content:space-between;gap:16px;font-size:14px;align-items:baseline}
+.linea-dato>span{color:var(--dim)}
+.linea-dato strong{font-weight:550;text-align:right}
+.dir{font-weight:450;line-height:1.4}
+.cambios{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px;overflow-x:auto}
+.cambio{flex:1;min-width:62px;background:var(--panel2);border-radius:10px;padding:8px;text-align:center}
+.cambio span{display:block;font-size:11px;color:var(--dim);margin-bottom:3px}
+.cambio strong{font-size:12px;font-weight:550}
+.notas{font-size:13px;color:var(--dim);line-height:1.5;background:var(--panel2);padding:10px 12px;border-radius:10px}
+.visita{display:flex;gap:11px;align-items:flex-start;width:100%;text-align:left;background:none;
+  border:0;padding:6px 0;color:inherit}
+.punto{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:none;background:var(--dim)}
+.punto.instalacion{background:var(--cy)}
+.punto.cambio_filtros{background:var(--ok)}
+.punto.mantenimiento{background:var(--warn)}
+.punto.averia{background:var(--bad)}
+.punto.llamada{background:#9B8CFF}
+.visita strong{font-size:14px;font-weight:550}
+.lapiz{margin-left:auto;color:var(--cy);font-size:13px;font-weight:550;flex:none}
+.bloque{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);
+  border-radius:18px;padding:16px}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo>span{font-size:13px;color:var(--dim)}
+input[type=text],input[type=tel],input[type=date],input[type=email],input[type=password],textarea,select{
+  background:#0A1015;border:1px solid var(--line);border-radius:11px;padding:12px 13px;
+  color:var(--txt);font-size:16px;font-family:inherit;width:100%}
+textarea{resize:vertical;line-height:1.45}
+select{appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--dim) 50%),linear-gradient(135deg,var(--dim) 50%,transparent 50%);
+  background-position:calc(100% - 19px) 21px,calc(100% - 13px) 21px;background-size:6px 6px;background-repeat:no-repeat}
+h3.sep{margin-top:8px;padding-top:16px;border-top:1px solid var(--line)}
+.toggle{display:flex;justify-content:space-between;align-items:center;width:100%;background:#0A1015;
+  border:1px solid var(--line);border-radius:11px;padding:12px 13px;color:var(--txt);font-size:15px}
+.toggle i{width:46px;height:27px;border-radius:14px;background:#222D36;position:relative;transition:background .18s}
+.toggle i::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
+  background:#7D8E9A;transition:transform .18s,background .18s}
+.toggle i.on{background:#12414F}
+.toggle i.on::after{transform:translateX(19px);background:var(--cy)}
+.acciones{display:flex;flex-direction:column;gap:10px}
+.btn{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+  border-radius:13px;padding:14px;font-size:15px;font-weight:550;font-family:inherit}
+.btn.primario{background:var(--cy);color:#04161C;border-color:var(--cy);font-weight:650}
+.btn.peligro{color:var(--bad);background:none}
+.btn.peligro-firme{background:var(--bad);color:#2A0806;border-color:var(--bad);font-weight:650}
+.btn:disabled{opacity:.5}
+.mini{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;
+  color:var(--cy);font-size:13px;font-weight:550;font-family:inherit;flex:none}
+.vacio{display:flex;flex-direction:column;align-items:center;gap:14px;padding:56px 20px;color:var(--dim);text-align:center}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top)}
+.sheet-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;
+  border-bottom:1px solid var(--line)}
+.sheet-cab strong{font-size:15px}
+.sheet-cuerpo{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;
+  max-width:460px;margin:0 auto;width:100%}
+.fila-filtro{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;
+  display:flex;flex-direction:column;gap:10px}
+.fila-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.valor{font-size:19px;font-weight:700}
+input[type=range]{width:100%;height:28px}
+.segmentado{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.segmentado button{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:12px 8px;
+  color:var(--dim);font-size:14px;font-family:inherit}
+.segmentado .sel{border-color:var(--cy);color:var(--cy);background:#0D1D24}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;
+  color:var(--dim);font-size:14px;font-family:inherit}
+.chip.sel{border-color:var(--ok);color:var(--ok);background:#0C1D14}
+.nota{font-size:12.5px;color:#647684;line-height:1.5}
+.toast{position:fixed;left:16px;right:16px;bottom:24px;z-index:60;max-width:430px;margin:0 auto;
+  background:#1B262F;border:1px solid var(--line);border-radius:13px;padding:13px 15px;
+  font-size:14px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.estado-sync{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);
+  padding:2px 2px 0}
+.estado-sync i{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.estado-sync.pendiente i{background:var(--warn)}
+.estado-sync.offline i{background:var(--dim)}
+.carrete{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:-4px -4px 0;padding:4px}
+.carrete::-webkit-scrollbar{display:none}
+.slide{position:relative;flex:0 0 82%;height:230px;border-radius:14px;overflow:hidden;scroll-snap-align:center;
+  background:#0C1116;border:1px solid var(--line);padding:0}
+.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.slide-tag{position:absolute;left:10px;bottom:10px;background:rgba(7,9,11,.78);color:var(--txt);
+  font-size:12px;padding:5px 9px;border-radius:7px}
+.slide.anadir{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  flex-basis:116px;color:var(--cy);font-size:26px;border-style:dashed}
+.slide.anadir span{font-size:13px;color:var(--dim)}
+.visor{position:fixed;inset:0;z-index:50;background:#05070A;display:flex;flex-direction:column}
+.visor-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}
+.visor-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.visor-pie{display:flex;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+.visor-pie .btn{flex:1}
+.login{max-width:380px;margin:0 auto;padding:70px 20px;display:flex;flex-direction:column;gap:16px}
+.marca{display:flex;gap:4px;justify-content:center;margin-bottom:6px}
+.marca i{width:13px;height:46px;border-radius:5px;display:block}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="camara" accept="image/*" multiple style="display:none">
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+
+const SUPABASE_URL = 'https://xxxtghjzhycyitnegarf.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_t-i-2Wazv6Pu2Z-gXVFxtQ_mSybsjFY';
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true }
+});
+
+/* =================== Almacen local (IndexedDB) ===================
+   Todo vive aqui. La app lee siempre de local, asi funciona sin
+   cobertura; la nube solo se usa para sincronizar.                */
+
+const TABLAS = [
+  { n:'modelos',             delta:false },
+  { n:'modelo_filtros',      delta:false },
+  { n:'codigos_error',       delta:false },
+  { n:'tecnicos',            delta:false },
+  { n:'clientes',            delta:true  },
+  { n:'cliente_telefonos',   delta:true  },
+  { n:'instalaciones',       delta:true  },
+  { n:'instalacion_filtros', delta:true  },
+  { n:'visitas',             delta:true  },
+  { n:'visita_filtros',      delta:false, clave:['visita_id','modelo_filtro_id'] }
+];
+
+let _db = null;
+function db(){
+  if(_db) return _db;
+  _db = new Promise((res, rej) => {
+    const r = indexedDB.open('depuradores', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      TABLAS.forEach(t => {
+        if(!d.objectStoreNames.contains(t.n))
+          d.createObjectStore(t.n, { keyPath: t.clave || 'id' });
+      });
+      d.createObjectStore('outbox', { keyPath:'seq', autoIncrement:true });
+      d.createObjectStore('meta',   { keyPath:'k' });
+      d.createObjectStore('fotos');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror   = () => rej(r.error);
+  });
+  return _db;
+}
+function tx(stores, modo, fn){
+  return db().then(d => new Promise((res, rej) => {
+    const t = d.transaction(stores, modo);
+    let out;
+    try { out = fn(t); } catch(e){ rej(e); return; }
+    t.oncomplete = () => res(out && out.resultado !== undefined ? out.resultado : out);
+    t.onerror    = () => rej(t.error);
+    t.onabort    = () => rej(t.error);
+  }));
+}
+const pedir = req => new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
+
+async function leerTodo(tabla){
+  const d = await db();
+  return pedir(d.transaction(tabla,'readonly').objectStore(tabla).getAll());
+}
+async function guardarFilas(tabla, filas){
+  if(!filas.length) return;
+  const d = await db();
+  const t = d.transaction(tabla,'readwrite');
+  filas.forEach(f => t.objectStore(tabla).put(f));
+  return new Promise((res,rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); });
+}
+async function meta(k, v){
+  const d = await db();
+  if(v === undefined){
+    const r = await pedir(d.transaction('meta','readonly').objectStore('meta').get(k));
+    return r ? r.v : null;
+  }
+  const t = d.transaction('meta','readwrite');
+  t.objectStore('meta').put({k, v});
+  return new Promise(res => { t.oncomplete = res; });
+}
+
+/* =================== Cola de envio ===================
+   Cada cambio se aplica ya en local y se encola. Cuando hay red,
+   se vacia la cola en orden.                                      */
+
+async function encolar(tabla, op, fila){
+  const d = await db();
+  const t = d.transaction(['outbox', tabla], 'readwrite');
+  t.objectStore('outbox').add({ tabla, op, fila, cuando: Date.now() });
+  if(op === 'delete') t.objectStore(tabla).delete(fila.id);
+  else                t.objectStore(tabla).put(fila);
+  await new Promise((res,rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); });
+  estado.pendientes = await contarPendientes();
+  sincronizar();
+}
+async function contarPendientes(){
+  const d = await db();
+  return pedir(d.transaction('outbox','readonly').objectStore('outbox').count());
+}
+
+async function empujar(){
+  const d = await db();
+  const pend = await pedir(d.transaction('outbox','readonly').objectStore('outbox').getAll());
+  for(const e of pend){
+    let error = null;
+    if(e.op === 'delete'){
+      const r = await sb.from(e.tabla).delete().eq('id', e.fila.id);
+      error = r.error;
+    } else {
+      const fila = Object.assign({}, e.fila);
+      delete fila._local;
+      const r = await sb.from(e.tabla).upsert(fila);
+      error = r.error;
+    }
+    if(error){
+      // 23505 = duplicado; lo damos por hecho. El resto detiene la cola
+      // para no perder el orden de los cambios.
+      if(error.code !== '23505'){ console.warn('sync', e.tabla, error); return false; }
+    }
+    const t2 = d.transaction('outbox','readwrite');
+    t2.objectStore('outbox').delete(e.seq);
+    await new Promise(res => { t2.oncomplete = res; });
+  }
+  return true;
+}
+
+async function tirar(){
+  for(const t of TABLAS){
+    const clave = 'sync:' + t.n;
+    let q = sb.from(t.n).select('*');
+    if(t.delta){
+      const desde = await meta(clave);
+      if(desde) q = q.gt('updated_at', desde);
+      q = q.order('updated_at', { ascending:true });
+    }
+    const { data, error } = await q;
+    if(error){ console.warn('pull', t.n, error); continue; }
+    if(data && data.length){
+      await guardarFilas(t.n, data);
+      if(t.delta) await meta(clave, data[data.length-1].updated_at);
+    }
+  }
+}
+
+let sincronizando = false;
+async function sincronizar(silencioso){
+  if(sincronizando || !navigator.onLine || !estado.sesion) return;
+  sincronizando = true;
+  estado.sincronizando = true; if(!silencioso) pintarEstado();
+  try {
+    const ok = await empujar();
+    if(ok) await tirar();
+    await cargarCache();
+    estado.pendientes = await contarPendientes();
+    estado.ultimaSync = Date.now();
+  } catch(e){ console.warn(e); }
+  sincronizando = false;
+  estado.sincronizando = false;
+  render();
+}
+
+/* =================== Estado en memoria =================== */
+
+const estado = {
+  sesion:null, yo:null, vista:{p:'home'}, sheet:null, borrador:null,
+  busqueda:'', filtros:{instalador:'',provincia:'',modelo:'',desde:'',hasta:''},
+  pendientes:0, sincronizando:false, ultimaSync:null,
+  confirmarBorrado:false, visitaEdit:null, editVals:null, editCambiados:[],
+  cache:{}
+};
+
+async function cargarCache(){
+  for(const t of TABLAS) estado.cache[t.n] = await leerTodo(t.n);
+}
+
+/* =================== Utilidades =================== */
+
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random()*16|0; return (c==='x'?r:(r&0x3|0x8)).toString(16); }));
+const hoy = () => new Date().toISOString().slice(0,10);
+const ahora = () => new Date().toISOString();
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const fmt = iso => { if(!iso) return '—'; const p = iso.slice(0,10).split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
+function diasHasta(iso){ if(!iso) return null;
+  return Math.round((new Date(iso+'T00:00:00') - new Date(hoy()+'T00:00:00'))/86400000); }
+const COLOR = { ok:'#41D07F', warn:'#F2B33D', bad:'#F0524B' };
+const estadoColor = v => v>60 ? 'ok' : (v>=20 ? 'warn' : 'bad');
+
+const TIPOS = { instalacion:'Instalación', cambio_filtros:'Cambio de filtros',
+  mantenimiento:'Mantenimiento anual', averia:'Avería o revisión',
+  llamada:'Llamada del cliente', otro:'Otro' };
+
+const vivos = t => (estado.cache[t]||[]).filter(r => !r.deleted_at);
+const modelo = id => (estado.cache.modelos||[]).find(m => m.id === id) || {nombre:id, descripcion:''};
+const filtrosDe = id => (estado.cache.modelo_filtros||[]).filter(f => f.modelo_id === id)
+                          .sort((a,b) => a.orden - b.orden);
+const clienteDe = i => (estado.cache.clientes||[]).find(c => c.id === i.cliente_id) || {};
+const telsDe = id => vivos('cliente_telefonos').filter(t => t.cliente_id === id);
+const visitasDe = id => vivos('visitas').filter(v => v.instalacion_id === id)
+                          .sort((a,b) => a.fecha < b.fecha ? 1 : -1);
+
+function proximaRevision(i){
+  const base = i.ultima_revision || i.fecha_instalacion;
+  if(!base) return null;
+  const d = new Date(base+'T00:00:00'); d.setFullYear(d.getFullYear()+1);
+  return d.toISOString().slice(0,10);
+}
+
+// La vida baja sola desde la fecha en que se puso el cartucho.
+function vidaFiltro(instId, mf){
+  const r = (estado.cache.instalacion_filtros||[])
+    .find(x => x.instalacion_id === instId && x.modelo_filtro_id === mf.id);
+  if(!r) return { pct:100, colocado:null, manual:false };
+  if(r.vida_manual != null) return { pct:r.vida_manual, colocado:r.fecha_colocacion, manual:true };
+  const dias = (new Date(hoy()) - new Date(r.fecha_colocacion)) / 86400000;
+  const pct = Math.max(0, Math.min(100, Math.round(100 * (1 - dias/(mf.meses_vida*30.44)))));
+  return { pct, colocado:r.fecha_colocacion, manual:false };
+}
+
+function resumen(inst){
+  const mf = filtrosDe(inst.modelo_id);
+  const vals = mf.map(f => Object.assign({}, f, vidaFiltro(inst.id, f)));
+  const rojos = vals.filter(v => estadoColor(v.pct) === 'bad');
+  const ambar = vals.filter(v => estadoColor(v.pct) === 'warn');
+  let nivel='ok', titulo='La máquina está perfectamente',
+      texto='Ningún filtro necesita cambio. Todo por encima del 60 % de vida útil.';
+  if(rojos.length){
+    nivel='bad';
+    titulo = rojos.length===1 ? 'Hay que cambiar un filtro' : 'Hay que cambiar '+rojos.length+' filtros';
+    texto = 'Por debajo del 20 %: ' + rojos.map(r=>r.nombre).join(', ') + '.';
+  } else if(ambar.length >= 3){
+    nivel='warn'; titulo='Es recomendable ir pensando en cambiarlos';
+    texto = ambar.length + ' filtros entre el 20 % y el 60 %. Conviene llevar recambios a la próxima visita.';
+  } else if(ambar.length){
+    nivel='warn'; titulo='La máquina funciona bien';
+    texto = 'Vigila ' + ambar.map(r=>r.nombre).join(' y ') + ' en la próxima revisión.';
+  }
+  return { vals, nivel, titulo, texto };
+}
+
+function aviso(msg){
+  const d = document.createElement('div');
+  d.className = 'toast'; d.textContent = msg;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 3800);
+}
+
+/* =================== Fotos (solo en este movil) =================== */
+let _urls = {};
+async function fotoGuardar(id, blob){
+  const d = await db(); const t = d.transaction('fotos','readwrite');
+  t.objectStore('fotos').put(blob, id);
+  return new Promise(res => { t.oncomplete = res; });
+}
+async function fotoLeer(id){
+  const d = await db();
+  return pedir(d.transaction('fotos','readonly').objectStore('fotos').get(id));
+}
+async function fotoBorrar(id){
+  const d = await db(); const t = d.transaction('fotos','readwrite');
+  t.objectStore('fotos').delete(id);
+  return new Promise(res => { t.oncomplete = res; });
+}
+function comprimir(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const f = Math.min(1, 1600/Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width*f); c.height = Math.round(img.height*f);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error()), 'image/jpeg', 0.72);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error()); };
+    img.src = url;
+  });
+}
+function pintarFotos(){
+  document.querySelectorAll('img[data-foto]').forEach(el => {
+    const id = el.dataset.foto;
+    if(_urls[id]){ el.src = _urls[id]; return; }
+    fotoLeer(id).then(b => {
+      if(!b) return;
+      _urls[id] = URL.createObjectURL(b);
+      document.querySelectorAll('img[data-foto="'+id+'"]').forEach(x => x.src = _urls[id]);
+    }).catch(()=>{});
+  });
+}
+const fotosDe = inst => { try { return JSON.parse(inst.codigo_maquina_fotos || '[]'); } catch(e){ return []; } };
+
+/* =================== Vistas =================== */
+
+function vLogin(err){
+  return '<div class="login">'
+    + '<div class="marca"><i style="background:var(--ok)"></i><i style="background:var(--warn)"></i><i style="background:var(--cy)"></i></div>'
+    + '<h1 style="text-align:center">Depuradores</h1>'
+    + '<p class="sub" style="text-align:center">Seguimiento de filtros y mantenimientos</p>'
+    + (err ? '<div class="veredicto bad"><strong>No se ha podido entrar</strong><p>'+esc(err)+'</p></div>' : '')
+    + '<div class="bloque">'
+    + '<label class="campo"><span>Correo</span><input type="email" id="l-mail" autocomplete="username" inputmode="email"></label>'
+    + '<label class="campo"><span>Contraseña</span><input type="password" id="l-pass" autocomplete="current-password"></label>'
+    + '</div>'
+    + '<button class="btn primario" data-act="entrar">Entrar</button>'
+    + '<p class="nota" style="text-align:center">Las cuentas las crea el administrador. Si no tienes uña, pídesela.</p>'
+    + '</div>';
+}
+
+function barraFiltro(v){
+  const SEG = 12, st = estadoColor(v.pct);
+  const on = v.pct <= 0 ? 0 : Math.max(1, Math.round(v.pct/100*SEG));
+  let segs = '';
+  for(let i=0;i<SEG;i++){
+    const enc = i < on;
+    segs += '<span class="seg" style="background:'+(enc?COLOR[st]:'#1C242C')+';'
+          + (enc ? 'box-shadow:0 0 8px '+COLOR[st]+'55;' : '') + '"></span>';
+  }
+  return '<button class="barra" data-act="filtros">'
+    + '<span class="barra-pct" style="color:'+COLOR[st]+'">'+v.pct+'%</span>'
+    + '<span class="barra-cuerpo">'+segs+'</span>'
+    + '<span class="barra-abbr">'+esc(v.codigo)+'</span></button>';
+}
+
+function estadoSync(){
+  const off = !navigator.onLine;
+  const cls = off ? 'offline' : (estado.pendientes ? 'pendiente' : '');
+  const txt = off
+    ? (estado.pendientes ? 'Sin conexión · '+estado.pendientes+' cambio(s) por subir' : 'Sin conexión · trabajando en local')
+    : (estado.sincronizando ? 'Sincronizando…'
+      : (estado.pendientes ? estado.pendientes+' cambio(s) por subir' : 'Todo sincronizado'));
+  return '<div class="estado-sync '+cls+'"><i></i>'+txt+'</div>';
+}
+
+function pasaFiltros(i){
+  const f = estado.filtros, c = clienteDe(i);
+  if(f.instalador && i.instalada_por !== f.instalador) return false;
+  if(f.provincia && (i.provincia || c.provincia || '') !== f.provincia) return false;
+  if(f.modelo && i.modelo_id !== f.modelo) return false;
+  if(f.desde && (!i.fecha_instalacion || i.fecha_instalacion < f.desde)) return false;
+  if(f.hasta && (!i.fecha_instalacion || i.fecha_instalacion > f.hasta)) return false;
+  return true;
+}
+const nFiltros = () => Object.values(estado.filtros).filter(Boolean).length;
+
+function vHome(){
+  const t = estado.busqueda.trim().toLowerCase();
+  const lista = vivos('instalaciones').filter(pasaFiltros).map(i => {
+    const c = clienteDe(i);
+    return { i, c, dias: diasHasta(proximaRevision(i)), r: resumen(i) };
+  }).filter(o => !t || [o.c.nombre, o.c.apellidos, o.i.direccion, o.c.direccion,
+      o.i.localidad, o.c.localidad, o.i.numero_serie, o.i.numero_contrato]
+      .some(v => (v||'').toLowerCase().includes(t)))
+    .sort((a,b) => (a.dias==null?9999:a.dias) - (b.dias==null?9999:b.dias));
+
+  const nf = nFiltros();
+  const total = vivos('instalaciones').length;
+  let h = '<div class="pantalla"><header class="cabecera">'
+    + '<button class="btn-icono'+(nf?' acc':'')+'" data-act="menu" aria-label="Menú">☰'+(nf?'<i class="punto-menu"></i>':'')+'</button>'
+    + '<div class="cab-txt"><h1>Equipos</h1><p class="sub">'
+    + (nf ? lista.length+' de '+total+' · filtro activo'
+          : total+' instalación'+(total===1?'':'es')+' · por revisión más próxima')
+    + '</p></div>'
+    + '<button class="btn-icono acc" data-act="nueva" aria-label="Nueva ficha">+</button></header>'
+    + estadoSync();
+
+  if(total > 3)
+    h += '<input class="buscar" id="q" value="'+esc(estado.busqueda)+'" placeholder="Cliente, dirección, serie o contrato">';
+
+  if(!lista.length)
+    h += '<div class="vacio"><p>'+(total?'Ningún equipo coincide.':'Todavía no hay ninguna ficha.')+'</p>'
+       + (total?'':'<button class="btn primario" data-act="nueva">Crear la primera ficha</button>')+'</div>';
+
+  h += '<div class="lista">';
+  lista.forEach(o => {
+    const venc = o.dias!=null && o.dias<=0, cerca = o.dias!=null && o.dias>0 && o.dias<=30;
+    const nombre = [o.c.nombre, o.c.apellidos].filter(Boolean).join(' ');
+    h += '<button class="tarjeta" data-act="abrir" data-id="'+o.i.id+'">'
+      + '<div class="tarjeta-top"><div><h2>'+esc(nombre||'Sin nombre')+'</h2>'
+      + '<p class="sub">'+esc([o.i.direccion||o.c.direccion, o.i.localidad||o.c.localidad].filter(Boolean).join(', ')||'Sin dirección')+'</p></div>'
+      + '<span class="pastilla '+(venc?'bad':cerca?'warn':'neutra')+'">'
+      + (o.dias==null?'Sin fecha':venc?'Vencido '+Math.abs(o.dias)+' d':o.dias+' d')+'</span></div>'
+      + '<div class="tarjeta-bot"><span class="etiqueta">'+esc(modelo(o.i.modelo_id).nombre)+'</span>'
+      + (o.i.numero_contrato?'<span class="etiqueta">'+esc(o.i.numero_contrato)+'</span>':'')
+      + '<span class="puntos">'+o.r.vals.map(v=>'<i style="background:'+COLOR[estadoColor(v.pct)]+'"></i>').join('')+'</span>'
+      + '</div></button>';
+  });
+  return h + '</div></div>';
+}
+
+function vModelo(){
+  let h = '<div class="pantalla"><header class="cabecera">'
+    + '<button class="btn-icono" data-act="home">‹</button>'
+    + '<div class="cab-txt"><h1>Nueva ficha</h1><p class="sub">¿Qué equipo has instalado?</p></div></header><div class="lista">';
+  (estado.cache.modelos||[]).filter(m => m.activo !== false).forEach(m => {
+    const fs = filtrosDe(m.id);
+    h += '<button class="tarjeta" data-act="elegir" data-modelo="'+esc(m.id)+'">'
+      + (m.foto_url ? '<img class="slide-foto" src="'+esc(m.foto_url)+'" style="width:100%;border-radius:12px;margin-bottom:10px">' : '')
+      + '<h2>'+esc(m.nombre)+'</h2><p class="sub">'+esc(m.descripcion||'')+'</p>'
+      + '<p class="sub" style="margin-top:6px;color:#5F707C">'+fs.map(f=>esc(f.codigo)).join(' · ')+'</p>'
+      + (m.catalogo_completo ? '' : '<p class="nota" style="margin-top:6px">Etapas por confirmar</p>')
+      + '</button>';
+  });
+  return h + '</div></div>';
+}
+
+const campo = (l,c) => '<label class="campo"><span>'+l+'</span>'+c+'</label>';
+
+function vForm(){
+  const d = estado.borrador || (() => {
+    const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+    const c = clienteDe(i), tel = telsDe(c.id);
+    return { inst:Object.assign({}, i), cli:Object.assign({}, c), tel:tel.map(t=>t.telefono).join(' / ') };
+  })();
+  const esNueva = !!estado.borrador;
+  const tecnicos = (estado.cache.tecnicos||[]);
+  return '<div class="pantalla"><header class="cabecera">'
+    + '<button class="btn-icono" data-act="'+(esNueva?'nueva':'volver-detalle')+'">‹</button>'
+    + '<div class="cab-txt"><h1>'+(esNueva?'Datos del cliente':'Editar ficha')+'</h1>'
+    + '<p class="sub">'+esc(modelo(d.inst.modelo_id).nombre)+'</p></div></header>'
+    + '<div class="bloque">'
+    + campo('Nombre','<input type="text" id="f-nombre" value="'+esc(d.cli.nombre)+'">')
+    + campo('Apellidos','<input type="text" id="f-apellidos" value="'+esc(d.cli.apellidos)+'">')
+    + campo('Teléfonos','<input type="tel" id="f-tel" value="'+esc(d.tel)+'" placeholder="Separa varios con /">')
+    + campo('Dirección','<input type="text" id="f-direccion" value="'+esc(d.inst.direccion||d.cli.direccion)+'">')
+    + campo('Código postal','<input type="text" id="f-cp" value="'+esc(d.cli.cp)+'">')
+    + campo('Localidad','<input type="text" id="f-localidad" value="'+esc(d.inst.localidad||d.cli.localidad)+'">')
+    + campo('Provincia','<input type="text" id="f-provincia" value="'+esc(d.inst.provincia||d.cli.provincia)+'">')
+    + campo('Instalador','<select id="f-instalador"><option value="">Sin asignar</option>'
+        + tecnicos.map(t => '<option value="'+esc(t.id)+'"'+(t.id===d.inst.instalada_por?' selected':'')+'>'+esc(t.nombre)+'</option>').join('')
+        + '</select>')
+    + '<button class="toggle" data-act="grifo"><span>Grifo de 3 vías</span><i class="'+(d.inst.grifo_3_vias?'on':'')+'"></i></button>'
+    + campo('Fecha del contrato','<input type="date" id="f-contrato-fecha" value="'+esc(d.inst.fecha_contrato)+'">')
+    + campo('Fecha de instalación','<input type="date" id="f-instalacion" value="'+esc(d.inst.fecha_instalacion)+'">')
+    + campo('Última revisión anual','<input type="date" id="f-revision" value="'+esc(d.inst.ultima_revision)+'">')
+    + '</div><h3 class="sep">Contrato y equipo</h3><div class="bloque">'
+    + campo('Nº de contrato','<input type="text" id="f-contrato" value="'+esc(d.inst.numero_contrato)+'">')
+    + campo('Nº de instalación','<input type="text" id="f-ninst" value="'+esc(d.inst.numero_instalacion)+'">')
+    + campo('Delegación','<input type="text" id="f-delegacion" value="'+esc(d.inst.delegacion)+'">')
+    + campo('Código de cliente','<input type="text" id="f-codcli" value="'+esc(d.cli.codigo_cliente)+'">')
+    + campo('Nº de serie','<input type="text" id="f-serie" value="'+esc(d.inst.numero_serie)+'">')
+    + campo('Notas','<textarea id="f-notas" rows="3">'+esc(d.inst.notas)+'</textarea>')
+    + '</div><div class="acciones">'
+    + '<button class="btn primario" data-act="guardar-ficha">Guardar ficha</button>'
+    + (esNueva ? '' : (estado.confirmarBorrado
+        ? '<button class="btn peligro-firme" data-act="borrar">Sí, eliminar la ficha y su historial</button>'
+          + '<button class="btn" data-act="cancelar-borrado">No eliminar</button>'
+        : '<button class="btn peligro" data-act="borrar">Eliminar ficha</button>'))
+    + '</div></div>';
+}
+
+const linea = (l,v) => '<div class="linea-dato"><span>'+l+'</span><strong>'+v+'</strong></div>';
+
+function vDetalle(){
+  const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+  if(!i) return '<div class="vacio"><p>Ficha no encontrada.</p></div>';
+  const c = clienteDe(i), m = modelo(i.modelo_id), r = resumen(i);
+  const prox = proximaRevision(i), dias = diasHasta(prox);
+  const colorProx = dias==null ? '' : (dias<=0?COLOR.bad : dias<=30?COLOR.warn : '');
+  const nombre = [c.nombre, c.apellidos].filter(Boolean).join(' ');
+  const tecnico = (estado.cache.tecnicos||[]).find(t => t.id === i.instalada_por);
+  const fotos = fotosDe(i);
+
+  let h = '<div class="pantalla"><header class="cabecera">'
+    + '<button class="btn-icono" data-act="home">‹</button>'
+    + '<div class="cab-txt"><h1>'+esc(nombre||'Sin nombre')+'</h1>'
+    + '<p class="sub">'+esc(m.nombre)+(i.numero_serie?' · '+esc(i.numero_serie):'')+'</p></div>'
+    + '<button class="btn-icono acc" data-act="filtros">Editar</button></header>'
+    + estadoSync();
+
+  h += '<div class="panel"><div class="carrete">'
+    + (m.foto_url ? '<div class="slide"><img src="'+esc(m.foto_url)+'" alt=""><span class="slide-tag">Modelo · '+esc(m.nombre)+'</span></div>' : '')
+    + fotos.map((id,n) => '<button class="slide" data-act="ver-foto" data-foto-id="'+id+'">'
+        + '<img data-foto="'+id+'" alt=""><span class="slide-tag">Instalación '+(n+1)+'</span></button>').join('')
+    + '<button class="slide anadir" data-act="add-foto">+<span>Añadir foto</span></button>'
+    + '</div>'
+    + '<div class="barras">'+r.vals.map(barraFiltro).join('')+'</div>'
+    + '<div class="veredicto '+r.nivel+'"><strong>'+r.titulo+'</strong><p>'+r.texto+'</p></div></div>';
+
+  h += '<div class="panel">'
+    + linea('Instalación', fmt(i.fecha_instalacion))
+    + linea('Última revisión', fmt(i.ultima_revision))
+    + '<div class="linea-dato"><span>Próxima revisión</span><strong'
+    + (colorProx?' style="color:'+colorProx+'"':'')+'>'+fmt(prox)
+    + (dias==null?'':' · '+(dias<=0?'vencida':dias+' días'))+'</strong></div>'
+    + '<div class="cambios">'
+    + r.vals.map(v => '<div class="cambio"><span>'+esc(v.codigo)+'</span><strong>'+fmt(v.colocado)+'</strong></div>').join('')
+    + '</div></div>';
+
+  const dir = [i.direccion||c.direccion, i.localidad||c.localidad, i.provincia||c.provincia].filter(Boolean).join(', ');
+  h += '<div class="panel">'
+    + linea('Teléfonos', esc(telsDe(c.id).map(t=>t.telefono).join(' / ') || '—'))
+    + '<div class="linea-dato"><span>Dirección</span><strong class="dir">'+esc(dir||'—')+'</strong></div>'
+    + linea('Instalador', esc(tecnico ? tecnico.nombre : '—'))
+    + linea('Grifo de 3 vías', i.grifo_3_vias ? 'Sí' : 'No')
+    + (i.notas ? '<p class="notas">'+esc(i.notas)+'</p>' : '')
+    + '<button class="btn" data-act="editar-ficha">Editar datos del cliente</button></div>';
+
+  h += '<div class="panel"><div class="panel-cab"><h3>Contrato y equipo</h3></div>'
+    + linea('Nº de contrato',    esc(i.numero_contrato||'—'))
+    + linea('Nº de instalación', esc(i.numero_instalacion||'—'))
+    + linea('Delegación',        esc(i.delegacion||'—'))
+    + linea('Código de cliente', esc(c.codigo_cliente||'—'))
+    + linea('Nº de serie',       esc(i.numero_serie||'—'))
+    + linea('Fecha del contrato',fmt(i.fecha_contrato))
+    + '</div>';
+
+  const vs = visitasDe(i.id);
+  h += '<div class="panel"><div class="panel-cab"><h3>Historial</h3>'
+    + '<button class="mini" data-act="visita">Registrar visita</button></div>';
+  if(!vs.length) h += '<p class="sub">Sin visitas registradas.</p>';
+  vs.forEach(v => {
+    const quien = (estado.cache.tecnicos||[]).find(t => t.id === v.tecnico_id);
+    h += '<button class="visita" data-act="editar-visita" data-visita="'+v.id+'">'
+      + '<span class="punto '+v.tipo+'"></span><div>'
+      + '<strong>'+(TIPOS[v.tipo]||v.tipo)+'</strong>'
+      + '<p class="sub">'+fmt(v.fecha)+(quien?' · '+esc(quien.nombre):'')
+      + (v.codigo_error?' · <b style="color:'+COLOR.bad+'">'+esc(v.codigo_error)+'</b>':'')
+      + (v.descripcion?' · '+esc(v.descripcion):'')+'</p></div>'
+      + '<span class="lapiz">Editar</span></button>';
+  });
+  return h + '</div></div>';
+}
+
+function vSheetFiltros(){
+  const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+  const mf = filtrosDe(i.modelo_id);
+  let h = '<div class="sheet"><div class="sheet-cab">'
+    + '<button class="btn-icono" data-act="cerrar-sheet">Cancelar</button><strong>Vida de los filtros</strong>'
+    + '<button class="btn-icono acc" data-act="guardar-filtros">Guardar</button></div><div class="sheet-cuerpo">';
+  mf.forEach(f => {
+    const v = estado.editVals[f.id], st = estadoColor(v), info = vidaFiltro(i.id, f);
+    h += '<div class="fila-filtro"><div class="fila-cab"><div>'
+      + '<strong>'+esc(f.codigo)+' · '+esc(f.nombre)+'</strong>'
+      + '<p class="sub">'+esc(f.descripcion||'')+(f.descripcion?' · ':'')+'duración estimada '+f.meses_vida+' meses</p></div>'
+      + '<span class="valor" id="val-'+f.id+'" style="color:'+COLOR[st]+'">'+v+'%</span></div>'
+      + '<input type="range" min="0" max="100" step="5" value="'+v+'" data-filtro="'+f.id+'" style="accent-color:'+COLOR[st]+'">'
+      + '<div class="fila-pie" style="display:flex;justify-content:space-between;align-items:center;gap:10px">'
+      + '<span class="sub">Puesto el '+fmt(info.colocado)+'</span>'
+      + '<button class="mini" data-act="nuevo-filtro" data-filtro="'+f.id+'">'
+      + (estado.editCambiados.includes(f.id)?'Marcado como nuevo':'Filtro nuevo')+'</button></div></div>';
+  });
+  return h + '<p class="nota">Los marcados como nuevos se guardan al 100 %, con la fecha de hoy, y quedan registrados como cambio en el historial.</p></div></div>';
+}
+
+function vSheetVisita(){
+  const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+  const v = estado.visitaEdit ? vivos('visitas').find(x => x.id === estado.visitaEdit) : null;
+  const mf = filtrosDe(i.modelo_id);
+  const marcados = estado.editCambiados;
+  let h = '<div class="sheet"><div class="sheet-cab">'
+    + '<button class="btn-icono" data-act="cerrar-sheet">Cancelar</button>'
+    + '<strong>'+(v?'Editar visita':'Registrar visita')+'</strong>'
+    + '<button class="btn-icono acc" data-act="guardar-visita">Guardar</button></div><div class="sheet-cuerpo">'
+    + '<div class="segmentado">';
+  ['cambio_filtros','mantenimiento','averia','llamada'].forEach(k => {
+    h += '<button class="'+(estado.visitaTipo===k?'sel':'')+'" data-act="tipo-visita" data-tipo="'+k+'">'+TIPOS[k]+'</button>';
+  });
+  h += '</div>'
+    + campo('Fecha','<input type="date" id="v-fecha" value="'+esc(v?v.fecha:hoy())+'">')
+    + campo('Qué se ha hecho','<textarea id="v-nota" rows="4" placeholder="Desbloqueo del contador, limpieza de vasos…">'+esc(v?(v.descripcion||''):'')+'</textarea>')
+    + campo('Código de error','<input type="text" id="v-error" value="'+esc(v?(v.codigo_error||''):'')+'" placeholder="E3, si lo hubo">');
+  if(!v){
+    h += '<div><p class="sub" style="margin-bottom:8px">Filtros cambiados en esta visita</p><div class="chips">'
+      + mf.map(f => '<button class="chip'+(marcados.includes(f.id)?' sel':'')+'" data-act="marcar-filtro" data-filtro="'+f.id+'">'
+          + esc(f.codigo)+'</button>').join('')
+      + '</div></div>';
+  }
+  h += '<button class="toggle" data-act="cuenta-revision"><span>Cuenta como revisión anual</span>'
+    + '<i class="'+(estado.cuentaRevision?'on':'')+'"></i></button>';
+  if(v) h += '<div class="acciones"><button class="btn peligro" data-act="borrar-visita">Eliminar esta visita</button></div>';
+  return h + '</div></div>';
+}
+
+function vSheetMenu(){
+  const uniqProv = Array.from(new Set(vivos('instalaciones')
+    .map(i => i.provincia || (clienteDe(i).provincia)).filter(Boolean))).sort();
+  const f = estado.filtros;
+  const tecnicos = estado.cache.tecnicos || [];
+  const modelosUsados = Array.from(new Set(vivos('instalaciones').map(i => i.modelo_id)));
+  return '<div class="sheet"><div class="sheet-cab">'
+    + '<button class="btn-icono" data-act="cerrar-sheet">Cerrar</button><strong>Menú</strong>'
+    + '<button class="btn-icono acc" data-act="aplicar-filtros">Aplicar</button></div>'
+    + '<div class="sheet-cuerpo">'
+    + '<h3>Filtrar la lista</h3>'
+    + campo('Instalador','<select id="fl-instalador"><option value="">Todos</option>'
+        + tecnicos.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===f.instalador?' selected':'')+'>'+esc(t.nombre)+'</option>').join('')+'</select>')
+    + campo('Provincia','<select id="fl-provincia"><option value="">Todas</option>'
+        + uniqProv.map(p=>'<option'+(p===f.provincia?' selected':'')+'>'+esc(p)+'</option>').join('')+'</select>')
+    + campo('Tipo de máquina','<select id="fl-modelo"><option value="">Todas</option>'
+        + modelosUsados.map(k=>'<option value="'+esc(k)+'"'+(k===f.modelo?' selected':'')+'>'+esc(modelo(k).nombre)+'</option>').join('')+'</select>')
+    + campo('Instaladas desde','<input type="date" id="fl-desde" value="'+esc(f.desde)+'">')
+    + campo('Instaladas hasta','<input type="date" id="fl-hasta" value="'+esc(f.hasta)+'">')
+    + '<div class="acciones"><button class="btn primario" data-act="aplicar-filtros">Aplicar filtros</button>'
+    + (nFiltros()?'<button class="btn" data-act="limpiar-filtros">Quitar todos los filtros</button>':'')+'</div>'
+    + '<h3 class="sep">Averías</h3>'
+    + '<div class="acciones"><button class="btn" data-act="codigos">Códigos de error</button></div>'
+    + '<h3 class="sep">Cuenta</h3>'
+    + '<p class="sub">'+esc(estado.yo ? estado.yo.nombre : '')+' · '+esc(estado.sesion.user.email)+'</p>'
+    + '<p class="sub">'+(estado.pendientes ? estado.pendientes+' cambio(s) sin subir' : 'Todo sincronizado')+'</p>'
+    + '<div class="acciones"><button class="btn" data-act="sincronizar">Sincronizar ahora</button>'
+    + '<button class="btn peligro" data-act="salir">Cerrar sesión</button></div>'
+    + '<p class="nota">Cerrar sesión borra los datos descargados en este móvil. Los cambios sin subir se perderían, así que sincroniza antes.</p>'
+    + '</div></div>';
+}
+
+function vCodigos(){
+  const cs = (estado.cache.codigos_error||[]);
+  let h = '<div class="pantalla"><header class="cabecera">'
+    + '<button class="btn-icono" data-act="home">‹</button>'
+    + '<div class="cab-txt"><h1>Códigos de error</h1><p class="sub">'+cs.length+' registrados</p></div></header>';
+  if(!cs.length) h += '<div class="vacio"><p>Todavía no hay códigos registrados.</p></div>';
+  cs.forEach(c => {
+    h += '<div class="panel"><div class="panel-cab"><h3>'+esc(c.codigo)+'</h3>'
+      + '<span class="etiqueta">'+esc(c.modelo_id ? modelo(c.modelo_id).nombre : 'Todos los modelos')+'</span></div>'
+      + '<p class="sub">'+esc(c.significado)+'</p>'
+      + (c.solucion ? '<p class="notas">'+esc(c.solucion)+'</p>' : '')+'</div>';
+  });
+  return h + '</div>';
+}
+
+function vVisor(){
+  return '<div class="visor"><div class="visor-img">'
+    + '<img data-foto="'+estado.vista.foto+'" alt=""></div>'
+    + '<div class="visor-pie"><button class="btn" data-act="cerrar-visor">Cerrar</button>'
+    + '<button class="btn peligro" data-act="borrar-foto">Eliminar foto</button></div></div>';
+}
+
+/* =================== Render =================== */
+
+function pintarEstado(){
+  const el = document.querySelector('.estado-sync');
+  if(el) el.outerHTML = estadoSync();
+}
+
+function render(){
+  let h = '';
+  if(!estado.sesion){ h = vLogin(estado.errorLogin); }
+  else if(estado.vista.p === 'home')     h = vHome();
+  else if(estado.vista.p === 'modelo')   h = vModelo();
+  else if(estado.vista.p === 'form')     h = vForm();
+  else if(estado.vista.p === 'codigos')  h = vCodigos();
+  else                                   h = vDetalle();
+  if(estado.sheet === 'filtros') h += vSheetFiltros();
+  if(estado.sheet === 'visita')  h += vSheetVisita();
+  if(estado.sheet === 'menu')    h += vSheetMenu();
+  if(estado.vista.foto)          h += vVisor();
+  $('app').innerHTML = h;
+  pintarFotos();
+  const q = $('q');
+  if(q) q.addEventListener('input', e => {
+    estado.busqueda = e.target.value;
+    const pos = e.target.selectionStart;
+    render();
+    const q2 = $('q'); if(q2){ q2.focus(); q2.setSelectionRange(pos,pos); }
+  });
+}
+
+/* =================== Acciones =================== */
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const a = el.dataset.act;
+  if(a !== 'borrar' && estado.confirmarBorrado) estado.confirmarBorrado = false;
+
+  if(a === 'entrar'){
+    el.disabled = true; el.textContent = 'Entrando…';
+    const { data, error } = await sb.auth.signInWithPassword({
+      email: $('l-mail').value.trim(), password: $('l-pass').value });
+    if(error){ estado.errorLogin = error.message; render(); return; }
+    estado.errorLogin = null;
+    await arrancarSesion(data.session);
+  }
+  else if(a === 'salir'){
+    await sb.auth.signOut();
+    indexedDB.deleteDatabase('depuradores');
+    location.reload();
+  }
+  else if(a === 'sincronizar'){ estado.sheet = null; render(); await sincronizar(); aviso('Sincronizado'); }
+  else if(a === 'home'){ estado.vista = {p:'home'}; estado.sheet = null; estado.borrador = null; render(); }
+  else if(a === 'codigos'){ estado.vista = {p:'codigos'}; estado.sheet = null; render(); }
+  else if(a === 'menu'){ estado.sheet = 'menu'; render(); }
+  else if(a === 'cerrar-sheet'){ estado.sheet = null; estado.visitaEdit = null; render(); }
+  else if(a === 'nueva'){ estado.borrador = null; estado.vista = {p:'modelo'}; render(); }
+  else if(a === 'elegir'){
+    const mid = el.dataset.modelo;
+    estado.borrador = {
+      inst:{ id:uuid(), modelo_id:mid, fecha_instalacion:hoy(), grifo_3_vias:false },
+      cli:{ id:uuid() }, tel:''
+    };
+    estado.vista = {p:'form'}; render();
+  }
+  else if(a === 'abrir'){ estado.vista = {p:'detalle', id:el.dataset.id}; render(); }
+  else if(a === 'editar-ficha'){ estado.borrador = null; estado.vista = {p:'form', id:estado.vista.id}; render(); }
+  else if(a === 'volver-detalle'){ estado.vista = {p:'detalle', id:estado.vista.id}; render(); }
+  else if(a === 'grifo'){
+    const d = estado.borrador;
+    if(d){ d.inst.grifo_3_vias = !d.inst.grifo_3_vias; }
+    else {
+      const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+      i.grifo_3_vias = !i.grifo_3_vias;
+    }
+    el.querySelector('i').classList.toggle('on');
+  }
+  else if(a === 'cuenta-revision'){
+    estado.cuentaRevision = !estado.cuentaRevision;
+    el.querySelector('i').classList.toggle('on');
+  }
+  else if(a === 'guardar-ficha') await guardarFicha();
+  else if(a === 'borrar'){
+    if(!estado.confirmarBorrado){ estado.confirmarBorrado = true; render(); }
+    else {
+      const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+      await encolar('instalaciones','update', Object.assign({}, i, {deleted_at: ahora(), updated_at: ahora()}));
+      estado.confirmarBorrado = false; estado.vista = {p:'home'};
+      await cargarCache(); render(); aviso('Ficha eliminada');
+    }
+  }
+  else if(a === 'cancelar-borrado'){ estado.confirmarBorrado = false; render(); }
+  else if(a === 'filtros'){
+    const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+    estado.editVals = {}; estado.editCambiados = [];
+    filtrosDe(i.modelo_id).forEach(f => estado.editVals[f.id] = vidaFiltro(i.id, f).pct);
+    estado.sheet = 'filtros'; render();
+  }
+  else if(a === 'nuevo-filtro'){
+    const id = el.dataset.filtro;
+    estado.editVals[id] = 100;
+    if(!estado.editCambiados.includes(id)) estado.editCambiados.push(id);
+    render();
+  }
+  else if(a === 'guardar-filtros') await guardarFiltros();
+  else if(a === 'visita'){
+    estado.visitaEdit = null; estado.visitaTipo = 'mantenimiento';
+    estado.cuentaRevision = true; estado.editCambiados = [];
+    estado.sheet = 'visita'; render();
+  }
+  else if(a === 'editar-visita'){
+    const v = vivos('visitas').find(x => x.id === el.dataset.visita);
+    if(v){ estado.visitaEdit = v.id; estado.visitaTipo = v.tipo;
+           estado.cuentaRevision = !!v.cuenta_revision; estado.sheet = 'visita'; render(); }
+  }
+  else if(a === 'tipo-visita'){ estado.visitaTipo = el.dataset.tipo; render(); }
+  else if(a === 'marcar-filtro'){
+    const id = el.dataset.filtro;
+    const k = estado.editCambiados.indexOf(id);
+    if(k >= 0) estado.editCambiados.splice(k,1); else estado.editCambiados.push(id);
+    render();
+  }
+  else if(a === 'guardar-visita') await guardarVisita();
+  else if(a === 'borrar-visita'){
+    const v = vivos('visitas').find(x => x.id === estado.visitaEdit);
+    await encolar('visitas','update', Object.assign({}, v, {deleted_at: ahora(), updated_at: ahora()}));
+    estado.visitaEdit = null; estado.sheet = null;
+    await cargarCache(); render(); aviso('Visita eliminada');
+  }
+  else if(a === 'aplicar-filtros'){
+    estado.filtros = { instalador:$('fl-instalador').value, provincia:$('fl-provincia').value,
+      modelo:$('fl-modelo').value, desde:$('fl-desde').value, hasta:$('fl-hasta').value };
+    estado.sheet = null; render();
+  }
+  else if(a === 'limpiar-filtros'){
+    estado.filtros = {instalador:'',provincia:'',modelo:'',desde:'',hasta:''};
+    render(); aviso('Filtros quitados');
+  }
+  else if(a === 'add-foto') $('camara').click();
+  else if(a === 'ver-foto'){ estado.vista = Object.assign({}, estado.vista, {foto:el.dataset.fotoId}); render(); }
+  else if(a === 'cerrar-visor'){ delete estado.vista.foto; render(); }
+  else if(a === 'borrar-foto'){
+    const id = estado.vista.foto;
+    const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+    const lista = fotosDe(i).filter(x => x !== id);
+    await encolar('instalaciones','update',
+      Object.assign({}, i, {codigo_maquina_fotos: JSON.stringify(lista), updated_at: ahora()}));
+    if(_urls[id]){ URL.revokeObjectURL(_urls[id]); delete _urls[id]; }
+    fotoBorrar(id);
+    delete estado.vista.foto;
+    await cargarCache(); render(); aviso('Foto eliminada');
+  }
+});
+
+document.addEventListener('input', e => {
+  if(e.target.type === 'range' && e.target.dataset.filtro){
+    const id = e.target.dataset.filtro, v = Number(e.target.value);
+    estado.editVals[id] = v;
+    const st = estadoColor(v), lbl = $('val-'+id);
+    lbl.textContent = v+'%'; lbl.style.color = COLOR[st];
+    e.target.style.accentColor = COLOR[st];
+  }
+});
+
+$('camara').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []); e.target.value = '';
+  if(!files.length) return;
+  const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+  aviso(files.length === 1 ? 'Guardando la foto…' : 'Guardando '+files.length+' fotos…');
+  try {
+    const ids = [];
+    for(const f of files){
+      const id = 'p'+uuid();
+      await fotoGuardar(id, await comprimir(f));
+      ids.push(id);
+    }
+    await encolar('instalaciones','update', Object.assign({}, i,
+      { codigo_maquina_fotos: JSON.stringify(fotosDe(i).concat(ids)), updated_at: ahora() }));
+    await cargarCache(); render();
+    aviso(ids.length === 1 ? 'Foto añadida' : ids.length+' fotos añadidas');
+  } catch(err){ aviso('No se ha podido guardar alguna foto.'); }
+});
+
+async function guardarFicha(){
+  const esNueva = !!estado.borrador;
+  const d = estado.borrador || (() => {
+    const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+    return { inst:Object.assign({}, i), cli:Object.assign({}, clienteDe(i)) };
+  })();
+
+  const cli = Object.assign({}, d.cli, {
+    nombre: $('f-nombre').value.trim() || 'Sin nombre',
+    apellidos: $('f-apellidos').value.trim() || null,
+    direccion: $('f-direccion').value.trim() || null,
+    cp: $('f-cp').value.trim() || null,
+    localidad: $('f-localidad').value.trim() || null,
+    provincia: $('f-provincia').value.trim() || null,
+    codigo_cliente: $('f-codcli').value.trim() || null,
+    updated_at: ahora()
+  });
+  if(esNueva) cli.creado_por = estado.sesion.user.id;
+
+  const inst = Object.assign({}, d.inst, {
+    cliente_id: cli.id,
+    direccion: $('f-direccion').value.trim() || null,
+    localidad: $('f-localidad').value.trim() || null,
+    provincia: $('f-provincia').value.trim() || null,
+    instalada_por: $('f-instalador').value || null,
+    fecha_contrato: $('f-contrato-fecha').value || null,
+    fecha_instalacion: $('f-instalacion').value || null,
+    ultima_revision: $('f-revision').value || null,
+    numero_contrato: $('f-contrato').value.trim() || null,
+    numero_instalacion: $('f-ninst').value.trim() || null,
+    delegacion: $('f-delegacion').value.trim() || null,
+    numero_serie: $('f-serie').value.trim() || null,
+    notas: $('f-notas').value.trim() || null,
+    updated_at: ahora()
+  });
+
+  await encolar('clientes', 'update', cli);
+  await encolar('instalaciones', 'update', inst);
+
+  // Telefonos: se rehacen enteros, son pocos
+  const nuevos = $('f-tel').value.split('/').map(s => s.trim()).filter(Boolean);
+  const viejos = telsDe(cli.id);
+  for(const t of viejos)
+    if(!nuevos.includes(t.telefono))
+      await encolar('cliente_telefonos','update', Object.assign({}, t, {deleted_at:ahora(), updated_at:ahora()}));
+  for(const n of nuevos)
+    if(!viejos.some(t => t.telefono === n))
+      await encolar('cliente_telefonos','update',
+        { id:uuid(), cliente_id:cli.id, telefono:n, updated_at:ahora() });
+
+  // Al crear, los filtros arrancan el dia de la instalacion
+  if(esNueva){
+    const fecha = inst.fecha_instalacion || hoy();
+    for(const f of filtrosDe(inst.modelo_id))
+      await encolar('instalacion_filtros','update',
+        { id:uuid(), instalacion_id:inst.id, modelo_filtro_id:f.id, fecha_colocacion:fecha, updated_at:ahora() });
+    await encolar('visitas','update',
+      { id:uuid(), instalacion_id:inst.id, tecnico_id:estado.sesion.user.id,
+        fecha:fecha, tipo:'instalacion', descripcion:'Instalación del equipo',
+        cuenta_revision:false, updated_at:ahora() });
+  }
+
+  estado.borrador = null;
+  estado.vista = {p:'detalle', id:inst.id};
+  await cargarCache(); render(); aviso('Ficha guardada');
+}
+
+async function guardarFiltros(){
+  const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+  for(const f of filtrosDe(i.modelo_id)){
+    const existe = (estado.cache.instalacion_filtros||[])
+      .find(x => x.instalacion_id === i.id && x.modelo_filtro_id === f.id);
+    const nuevo = estado.editCambiados.includes(f.id);
+    const fila = {
+      id: existe ? existe.id : uuid(),
+      instalacion_id: i.id, modelo_filtro_id: f.id,
+      fecha_colocacion: nuevo ? hoy() : (existe ? existe.fecha_colocacion : hoy()),
+      vida_manual: nuevo ? null : estado.editVals[f.id],
+      updated_at: ahora()
+    };
+    await encolar('instalacion_filtros','update', fila);
+  }
+  if(estado.editCambiados.length){
+    const codigos = estado.editCambiados.map(id => {
+      const f = filtrosDe(i.modelo_id).find(x => x.id === id); return f ? f.codigo : ''; });
+    const vid = uuid();
+    await encolar('visitas','update',
+      { id:vid, instalacion_id:i.id, tecnico_id:estado.sesion.user.id, fecha:hoy(),
+        tipo:'cambio_filtros', descripcion:'Cambio de '+codigos.join(', '),
+        cuenta_revision:false, updated_at:ahora() });
+    for(const id of estado.editCambiados)
+      await encolar('visita_filtros','update', { visita_id:vid, modelo_filtro_id:id });
+  }
+  estado.sheet = null;
+  await cargarCache(); render(); aviso('Filtros actualizados');
+}
+
+async function guardarVisita(){
+  const i = vivos('instalaciones').find(x => x.id === estado.vista.id);
+  const fecha = $('v-fecha').value || hoy();
+  const desc  = $('v-nota').value.trim() || null;
+  const err   = $('v-error').value.trim() || null;
+  const vid   = estado.visitaEdit || uuid();
+  const base  = estado.visitaEdit ? vivos('visitas').find(x => x.id === estado.visitaEdit) : {};
+  await encolar('visitas','update', Object.assign({}, base, {
+    id:vid, instalacion_id:i.id, tecnico_id: base.tecnico_id || estado.sesion.user.id,
+    fecha, tipo:estado.visitaTipo, descripcion:desc, codigo_error:err,
+    cuenta_revision: !!estado.cuentaRevision, updated_at:ahora()
+  }));
+
+  if(!estado.visitaEdit && estado.editCambiados.length){
+    for(const id of estado.editCambiados){
+      await encolar('visita_filtros','update', { visita_id:vid, modelo_filtro_id:id });
+      const existe = (estado.cache.instalacion_filtros||[])
+        .find(x => x.instalacion_id === i.id && x.modelo_filtro_id === id);
+      await encolar('instalacion_filtros','update', {
+        id: existe ? existe.id : uuid(), instalacion_id:i.id, modelo_filtro_id:id,
+        fecha_colocacion:fecha, vida_manual:null, updated_at:ahora() });
+    }
+  }
+  if(estado.cuentaRevision){
+    const inst = Object.assign({}, i);
+    if(!inst.ultima_revision || inst.ultima_revision < fecha){
+      inst.ultima_revision = fecha; inst.updated_at = ahora();
+      await encolar('instalaciones','update', inst);
+    }
+  }
+  estado.visitaEdit = null; estado.sheet = null;
+  await cargarCache(); render(); aviso('Visita guardada');
+}
+
+/* =================== Arranque =================== */
+
+async function arrancarSesion(sesion){
+  estado.sesion = sesion;
+  await cargarCache();
+  estado.pendientes = await contarPendientes();
+  render();
+  await sincronizar();
+  estado.yo = (estado.cache.tecnicos||[]).find(t => t.id === sesion.user.id);
+  render();
+}
+
+window.addEventListener('online',  () => { pintarEstado(); sincronizar(); });
+window.addEventListener('offline', () => pintarEstado());
+document.addEventListener('visibilitychange', () => { if(!document.hidden) sincronizar(true); });
+setInterval(() => sincronizar(true), 120000);
+
+if('serviceWorker' in navigator)
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+const { data:{ session } } = await sb.auth.getSession();
+if(session) await arrancarSesion(session);
+else render();
+</script>
+</body>
+</html>

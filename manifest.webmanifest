@@ -1,0 +1,13 @@
+{
+  "name": "Depuradores DirectMarkt",
+  "short_name": "Depuradores",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07090B",
+  "theme_color": "#07090B",
+  "lang": "es",
+  "icons": [
+    { "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
